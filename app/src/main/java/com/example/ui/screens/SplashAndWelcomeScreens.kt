@@ -75,12 +75,34 @@ fun SplashScreen(
     language: AppLanguage,
     onFinished: (Boolean) -> Unit
 ) {
-    val scale = remember { Animatable(1.06f) }
+    val progress = remember { Animatable(0f) }
+    val scale = remember { Animatable(1.04f) }
+
     LaunchedEffect(Unit) {
-        scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow))
-        delay(1400)
+        scale.animateTo(
+            targetValue = 1f,
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 1600)
+        )
+    }
+
+    LaunchedEffect(Unit) {
+        progress.animateTo(
+            targetValue = 0.35f,
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 450)
+        )
+        progress.animateTo(
+            targetValue = 0.78f,
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 600)
+        )
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 550)
+        )
+        delay(180)
         onFinished(isOnboarded)
     }
+
+    val percent = (progress.value * 100).toInt().coerceIn(0, 100)
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
@@ -91,6 +113,52 @@ fun SplashScreen(
                 .scale(scale.value),
             contentScale = ContentScale.Crop
         )
+
+        androidx.compose.material3.Surface(
+            color = EmeraldDeep.copy(alpha = 0.88f),
+            shape = RoundedCornerShape(18.dp),
+            border = androidx.compose.foundation.BorderStroke(1.5.dp, GoldRoyal),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .safeDrawingPadding()
+                .padding(horizontal = 24.dp, vertical = 20.dp)
+                .fillMaxWidth()
+                .widthIn(max = 460.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = tr(language, "Loading...", "লোড হচ্ছে..."),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = IvoryText,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "$percent%",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = GoldLight,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { progress.value },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(6.dp)),
+                    color = GoldRoyal,
+                    trackColor = EmeraldElevated
+                )
+            }
+        }
     }
 }
 

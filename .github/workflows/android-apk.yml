@@ -65,18 +65,24 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
-      - name: Build Signed Release APK (if keystore secret is set)
-        if: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' }}
+      - name: Build Optional Signed Release APK
         env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | base64 -d > my-upload-key.jks
-          export KEYSTORE_PATH="${{ github.workspace }}/my-upload-key.jks"
-          $GRADLE_CMD :app:assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" --stacktrace
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+            export KEYSTORE_PATH="${{ github.workspace }}/my-upload-key.jks"
+            $GRADLE_CMD :app:assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" --stacktrace
+            echo "HAS_RELEASE_APK=true" >> "$GITHUB_ENV"
+          else
+            echo "Skipping release APK (RELEASE_KEYSTORE_BASE64 secret not configured)."
+            echo "HAS_RELEASE_APK=false" >> "$GITHUB_ENV"
+          fi
 
       - name: Upload Release APK Artifact
-        if: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' }}
+        if: env.HAS_RELEASE_APK == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Islamic-Adventure-3D-release-apk

@@ -96,7 +96,33 @@ fun IslamicAdventureApp(
         Box(modifier = Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
-                startDestination = AppRoutes.SPLASH
+                startDestination = AppRoutes.SPLASH,
+                enterTransition = {
+                    androidx.compose.animation.fadeIn(
+                        animationSpec = androidx.compose.animation.core.tween(240)
+                    ) + androidx.compose.animation.slideInHorizontally(
+                        animationSpec = androidx.compose.animation.core.tween(240),
+                        initialOffsetX = { it / 10 }
+                    )
+                },
+                exitTransition = {
+                    androidx.compose.animation.fadeOut(
+                        animationSpec = androidx.compose.animation.core.tween(180)
+                    )
+                },
+                popEnterTransition = {
+                    androidx.compose.animation.fadeIn(
+                        animationSpec = androidx.compose.animation.core.tween(220)
+                    ) + androidx.compose.animation.slideInHorizontally(
+                        animationSpec = androidx.compose.animation.core.tween(220),
+                        initialOffsetX = { -it / 12 }
+                    )
+                },
+                popExitTransition = {
+                    androidx.compose.animation.fadeOut(
+                        animationSpec = androidx.compose.animation.core.tween(180)
+                    )
+                }
             ) {
                 composable(AppRoutes.SPLASH) {
                     SplashScreen(

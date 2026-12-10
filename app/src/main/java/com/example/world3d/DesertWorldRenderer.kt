@@ -61,6 +61,8 @@ class DesertWorldRenderer(
     private var playerX = 0f
     private var playerY = 0f
     private var playerZ = 14f
+    private var playerVelX = 0f
+    private var playerVelZ = 0f
     private var playerVelY = 0f
     private var playerYawDeg = 180f
     private var walkCycle = 0f
@@ -69,6 +71,9 @@ class DesertWorldRenderer(
 
     private var camYawDeg = 0f
     private var camPitchDeg = 22f
+    private var smoothCamX = 0f
+    private var smoothCamY = 4.2f
+    private var smoothCamZ = 21.5f
     private val camDistance = 7.5f
 
     // World interactables
@@ -200,9 +205,14 @@ class DesertWorldRenderer(
             }
         }
 
+        val camLerp = (dt * 12f).coerceIn(0.05f, 1f)
+        smoothCamX += (camX - smoothCamX) * camLerp
+        smoothCamY += (camY - smoothCamY) * camLerp
+        smoothCamZ += (camZ - smoothCamZ) * camLerp
+
         Matrix.setLookAtM(
             viewMatrix, 0,
-            camX, camY, camZ,
+            smoothCamX, smoothCamY, smoothCamZ,
             playerX, playerY + 1.15f, playerZ,
             0f, 1f, 0f
         )
@@ -329,12 +339,14 @@ class DesertWorldRenderer(
         camYawDeg = (camYawDeg + dYaw) % 360f
         camPitchDeg = (camPitchDeg + dPitch).coerceIn(8f, 52f)
 
-        // Movement relative to camera yaw
+        // Movement relative to camera yaw with smooth acceleration/deceleration
         val jx = controller.moveX.coerceIn(-1f, 1f)
         val jy = controller.moveY.coerceIn(-1f, 1f)
         val mag = sqrt(jx * jx + jy * jy)
+        var targetVx = 0f
+        var targetVz = 0f
         if (mag > 0.08f) {
-            val speed = 6.2f
+            val speed = 6.4f
             val camRad = Math.toRadians(camYawDeg.toDouble()).toFloat()
             val forwardX = sin(camRad)
             val forwardZ = -cos(camRad)
@@ -344,12 +356,23 @@ class DesertWorldRenderer(
             val moveDirX = rightX * jx + forwardX * jy
             val moveDirZ = rightZ * jx + forwardZ * jy
             val normLen = sqrt(moveDirX * moveDirX + moveDirZ * moveDirZ).coerceAtLeast(1e-4f)
-            val vx = (moveDirX / normLen) * speed * mag.coerceAtMost(1f)
-            val vz = (moveDirZ / normLen) * speed * mag.coerceAtMost(1f)
+            targetVx = (moveDirX / normLen) * speed * mag.coerceAtMost(1f)
+            targetVz = (moveDirZ / normLen) * speed * mag.coerceAtMost(1f)
+        }
 
-            tryMovePlayer(vx * dt, vz * dt)
-            playerYawDeg = Math.toDegrees(atan2(vx.toDouble(), vz.toDouble())).toFloat()
-            walkCycle += dt * 11f
+        val accelLerp = (dt * 14f).coerceIn(0.05f, 1f)
+        playerVelX += (targetVx - playerVelX) * accelLerp
+        playerVelZ += (targetVz - playerVelZ) * accelLerp
+
+        val actualSpeed = sqrt(playerVelX * playerVelX + playerVelZ * playerVelZ)
+        if (actualSpeed > 0.12f) {
+            tryMovePlayer(playerVelX * dt, playerVelZ * dt)
+            val targetYaw = Math.toDegrees(atan2(playerVelX.toDouble(), playerVelZ.toDouble())).toFloat()
+            var yawDiff = targetYaw - playerYawDeg
+            if (yawDiff > 180f) yawDiff -= 360f
+            if (yawDiff < -180f) yawDiff += 360f
+            playerYawDeg += yawDiff * (dt * 12f).coerceIn(0.05f, 1f)
+            walkCycle += dt * (6f + actualSpeed * 0.9f)
             footstepAccum += dt
             if (isGrounded && footstepAccum > 0.42f) {
                 footstepAccum = 0f

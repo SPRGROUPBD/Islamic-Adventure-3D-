@@ -117,8 +117,18 @@ fun World3DScreen(
         audioManager.startAmbientWindIfAllowed()
     }
 
-    DisposableEffect(Unit) {
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, glSurfaceView) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> glSurfaceView?.onResume()
+                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> glSurfaceView?.onPause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
             audioManager.stopAmbientWind()
         }
     }

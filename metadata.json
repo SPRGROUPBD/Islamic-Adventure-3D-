@@ -1,0 +1,6 @@
+{
+  "name": "Islamic Adventure 3D",
+  "description": "3D Islamic educational adventure game with historical desert world exploration, Quran and Hadith libraries, prayer times, Qibla compass, and interactive quizzes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
